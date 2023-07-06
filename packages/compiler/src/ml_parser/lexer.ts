@@ -1167,7 +1167,11 @@ class _Tokenizer {
       );
       this._consumeQuote(quoteChar);
     } else {
-      const endPredicate = () => isNameEnd(this._cursor.peek());
+      // A slash is part of an unquoted attribute value, even immediately before '>'.
+      const endPredicate = () => {
+        const code = this._cursor.peek();
+        return code !== chars.$SLASH && isNameEnd(code);
+      };
       value = this._consumeWithInterpolation(
         TokenType.ATTR_VALUE_TEXT,
         TokenType.ATTR_VALUE_INTERPOLATION,
