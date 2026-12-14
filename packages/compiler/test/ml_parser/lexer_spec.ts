@@ -1924,13 +1924,29 @@ describe('HtmlLexer', () => {
       ]);
     });
 
-    for (const value of ['https://example.test/a', '/assets/bird.jpg', 'icon/']) {
+    for (const value of ['https://example.test/a', '/assets/bird.jpg']) {
       it(`should keep slashes in unquoted attribute value "${value}"`, () => {
-        expect(tokenizeAndHumanizeParts(`<img src=${value}>`)).toEqual([
+        expect(tokenizeAndHumanizeParts(`<img src=${value}>`, {allowStartTagComments: false})).toEqual([
           [TokenType.TAG_OPEN_START, '', 'img'],
           [TokenType.ATTR_NAME, '', 'src'],
           [TokenType.ATTR_VALUE_TEXT, value],
           [TokenType.TAG_OPEN_END],
+          [TokenType.EOF],
+        ]);
+      });
+    }
+
+    for (const [input, value, tagEnd] of [
+      ['<img src=icon/>', 'icon', TokenType.TAG_OPEN_END_VOID],
+      ['<img src=icon//>', 'icon/', TokenType.TAG_OPEN_END_VOID],
+      ['<img src=icon/ >', 'icon/', TokenType.TAG_OPEN_END],
+    ] as const) {
+      it(`should distinguish a slash in a value from '/>' in ${input}`, () => {
+        expect(tokenizeAndHumanizeParts(input, {allowStartTagComments: false})).toEqual([
+          [TokenType.TAG_OPEN_START, '', 'img'],
+          [TokenType.ATTR_NAME, '', 'src'],
+          [TokenType.ATTR_VALUE_TEXT, value],
+          [tagEnd],
           [TokenType.EOF],
         ]);
       });

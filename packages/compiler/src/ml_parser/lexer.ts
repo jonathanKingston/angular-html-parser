@@ -1167,10 +1167,20 @@ class _Tokenizer {
       );
       this._consumeQuote(quoteChar);
     } else {
-      // A slash is part of an unquoted attribute value, even immediately before '>'.
       const endPredicate = () => {
         const code = this._cursor.peek();
-        return code !== chars.$SLASH && isNameEnd(code);
+        if (code !== chars.$SLASH) {
+          return isNameEnd(code);
+        }
+        // Keep '/>' and dialects that allow start-tag comments, including
+        // comments directly adjacent to this unquoted attribute value.
+        const next = this._cursor.clone();
+        next.advance();
+        const nextCode = next.peek();
+        return (
+          nextCode === chars.$GT ||
+          (this._allowStartTagComments && (nextCode === chars.$SLASH || nextCode === chars.$STAR))
+        );
       };
       value = this._consumeWithInterpolation(
         TokenType.ATTR_VALUE_TEXT,
