@@ -1015,11 +1015,12 @@ class _Tokenizer {
         if (code !== chars.$SLASH) {
           return isNameEnd(code);
         }
-        // Preserve Angular's '/>' syntax after unquoted values. Other slashes
-        // are part of the value.
+        // Keep Angular's self-closing and inline comment delimiters. A
+        // standalone slash can be part of an unquoted attribute value.
         const next = this._cursor.clone();
         next.advance();
-        return next.peek() === chars.$GT;
+        const nextCode = next.peek();
+        return nextCode === chars.$GT || nextCode === chars.$SLASH || nextCode === chars.$STAR;
       };
       this._consumeWithInterpolation(
         TokenType.ATTR_VALUE_TEXT,

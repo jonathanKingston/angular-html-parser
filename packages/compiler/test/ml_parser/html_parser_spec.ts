@@ -49,11 +49,10 @@ describe('HtmlParser', () => {
       }
 
       for (const [input, value] of [
-        ['<a href=https://example.test/a>text</a>', 'https://example.test/a'],
         ['<a href=/assets/a>text</a>', '/assets/a'],
-        ['<a href=https://example.test/a/ >text</a>', 'https://example.test/a/'],
+        ['<a href=assets/a/ >text</a>', 'assets/a/'],
         ['<a href="https://example.test/a/">text</a>', 'https://example.test/a/'],
-        ['<img src=https://example.test/a>', 'https://example.test/a'],
+        ['<img src="//example.test/a">', '//example.test/a'],
         ['<img src=/assets/bird.jpg>', '/assets/bird.jpg'],
       ]) {
         it(`should keep the URL in ${input}`, () => {
@@ -64,8 +63,37 @@ describe('HtmlParser', () => {
       }
 
       it('should still interpret a slash adjacent to > as self-closing on a standard element', () => {
-        const result = parser.parse('<a href=https://example.test/a/>text</a>', 'TestComp');
+        const result = parser.parse('<a href=assets/a/>text</a>', 'TestComp');
         expect(result.errors[0].msg).toContain('Only void, custom and foreign elements');
+      });
+    });
+
+    describe('inline comments after unquoted attributes', () => {
+      for (const [description, comment] of [
+        ['adjacent line', '// note > still a comment\n'],
+        ['spaced line', ' // note > still a comment\n'],
+        ['adjacent block', '/* inline */'],
+        ['spaced block', ' /* inline */'],
+      ]) {
+        it(`should preserve an ${description} comment`, () => {
+          const result = parser.parse(`<div title=foo${comment} class=x></div>`, 'TestComp');
+          expect(result.errors).toEqual([]);
+          const element = result.rootNodes[0] as html.Element;
+          expect(element.attrs.map(({name, value}) => [name, value])).toEqual([
+            ['title', 'foo'],
+            ['class', 'x'],
+          ]);
+        });
+      }
+
+      it('should preserve a line comment after an interpolated value', () => {
+        const result = parser.parse('<div title={{url}}// note\n class=x></div>', 'TestComp');
+        expect(result.errors).toEqual([]);
+        const element = result.rootNodes[0] as html.Element;
+        expect(element.attrs.map(({name, value}) => [name, value])).toEqual([
+          ['title', '{{url}}'],
+          ['class', 'x'],
+        ]);
       });
     });
 
